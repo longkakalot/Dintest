@@ -1,0 +1,68 @@
+.stApp :is(.st-key-pt-headphone-confirmation, .st-key-din-headphone-confirmation) {
+    width: min(100%, 36rem) !important;
+    margin-inline: auto;
+}
+
+.stApp .st-key-headphone-ready-art .stButton > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(50%, clamp(197.5px, 60vw, 268.75px), 30svh) !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    margin-inline: auto;
+    padding: 18px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    --ready-hue: brightness(1);
+    filter: var(--ready-hue);
+    text-align: center;
+    background: linear-gradient(145deg,#fff,#e1eaf4) !important;
+    box-shadow: none !important;
+}
+
+.stApp .st-key-headphone-ready-art .stButton > button p {
+    margin: 0;
+    font-size: clamp(18px, 4.5vw, 26px) !important;
+    font-weight: 850;
+    line-height: 1.15 !important;
+    text-shadow: none;
+}
+
+.stApp .st-key-headphone-ready-art .stButton > button:focus-visible {
+    outline: 3px solid #204b8b;
+    outline-offset: 3px;
+}
+
+.stApp :is(.st-key-pt-headphone-actions, .st-key-din-headphone-actions) [data-testid="stHorizontalBlock"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+}
+
+.stApp :is(.st-key-pt-headphone-actions, .st-key-din-headphone-actions) [data-testid="stColumn"] {
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+@keyframes headphone-reminder {
+    0%, 65%, 100% { rotate: 0deg; filter: var(--ready-hue, brightness(1)) brightness(1); }
+    12%, 34%, 56% { rotate: -4deg; filter: var(--ready-hue, brightness(1)) brightness(1.2); }
+    23%, 45% { rotate: 4deg; filter: var(--ready-hue, brightness(1)) brightness(1.04); }
+}
+
+.stApp :is(.st-key-headphone-ready-art, .st-key-pt_headphone_submit, .st-key-din_headphone_submit) .stButton > button:enabled {
+    animation: headphone-reminder 1.8s ease-in-out infinite;
+}
+
+.stApp .st-key-headphone-ready-art .stButton > button:disabled {
+    opacity: 1 !important;
+    filter: var(--ready-hue, brightness(1)) drop-shadow(0 0 5px #8f7063);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stApp :is(.st-key-headphone-ready-art, .st-key-pt_headphone_submit, .st-key-din_headphone_submit) .stButton > button:enabled {
+        animation: none;
+        filter: var(--ready-hue, brightness(1)) drop-shadow(0 0 5px #8f7063);
+    }
+}

@@ -1,0 +1,41 @@
+DIN TEST – HƯỚNG DẪN DEPLOY STREAMLIT COMMUNITY CLOUD
+
+1. Giải nén và đưa nội dung vào thư mục gốc repository GitHub.
+   Nếu cập nhật repository cũ, chỉ ghi đè các file trong ZIP, KHÔNG xóa hai thư mục bộ âm gốc.
+   Nếu tạo repository mới, sao chép hai thư mục sau từ dự án gốc:
+   digits_3regions/
+       Giọng Miền Bắc/ (đủ số 0–9)
+       Giọng Miền Trung/ (đủ số 0–9)
+       Giọng Miền Nam/ (đủ số 0–9)
+       Giọng Chăm/ (đủ số 0–9)
+       Giọng Quảng Đông/ (đủ số 0–9)
+       Giọng Khmer (Vĩnh Long)/ (đủ số 0–9)
+   noise/noise.wav
+   Các file chữ số hỗ trợ WAV hoặc MP3. Tên thư mục phải khớp chính xác, kể cả dấu và khoảng trắng.
+   ZIP không chứa các bộ âm DIN gốc; không dùng âm giả để thay thế.
+   Giữ nguyên app/player_tone_mobile_v10/audio/ cho đo đơn âm.
+
+2. Kiểm tra tại máy tính bằng Python 3.12 và FFmpeg trong PATH:
+   python -m pip install -r requirements.txt
+   python -m streamlit run app/app.py
+
+3. Streamlit Cloud: https://share.streamlit.io
+   Create app > Yup, I have an app > chọn repository và branch thực tế (thường là main).
+   Main file path: app/app.py
+   Advanced settings > Python 3.12 > Save > Deploy.
+   packages.txt ở gốc repository giúp Cloud cài FFmpeg.
+   Nếu app đã deploy đúng Python, commit các file mới vào branch cũ để cập nhật.
+   Python của app đã deploy không thể đổi trực tiếp; nếu cần đổi phải redeploy.
+
+4. Cấu hình giữ nguyên từ bản người dùng gửi:
+   - Tuổi 10–13: giao diện trẻ em; từ 14: người lớn. Giới hạn nhập tuổi 10–120.
+   - DIN 6 giọng, 23 lượt, SNR ban đầu 0 dB, bước 2 dB, phạm vi -20 đến +4 dB.
+   - Đúng 3/3 theo thứ tự mới giảm SNR; SRT theo điểm đảo chiều lượt 4–23.
+   - Nhánh tiếng Việt và nhánh ngôn ngữ bổ sung có cách trộn âm khác nhau.
+   - Ngưỡng kết quả hiện tại và mức phát đơn âm giữ nguyên.
+   - Đo đơn âm trẻ em dùng kéo thả kẹo, ẩn biểu đồ trong lúc đo.
+
+5. Chỉ deploy thử nghiệm trước: cần kiểm định SNR thực, ngưỡng theo từng ngôn ngữ,
+   hiệu chuẩn mức âm theo thiết bị/tai nghe, kiểm thử microphone và autoplay trên trình duyệt.
+   dBFS không tương đương dB SPL hoặc dB HL. Không xem kết quả chưa hiệu chuẩn là chẩn đoán.
+   Chưa pin phiên bản Streamlit vì chưa biết bản bạn dùng ổn định; nên pin sau kiểm thử.

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 600 16px system-ui, sans-serif; color: #263950 }
+.keypad-instruction { width: min(100%, 310px); margin: 0 auto; padding: 0 0 13px;
+  text-align: center; font-size: 18px; line-height: 1.48 }
+.candy-keypad { max-width: 310px; margin: 0 auto; padding: 10px 12px 13px; border-radius: 24px;
+  background: transparent; text-align: center }
+.slots, .sweets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center }
+.slots { margin: 2px auto 16px; width: min(100%, 178px); gap: 6px }
+.slot { width: 100%; height: 40px; border: 2px solid #cd9ec8; border-radius: 12px;
+  background: #fff; display: grid; place-items: center; color: #000; font-size: 25px; font-weight: 850 }
+.sweets { gap: 6px 5px }
+.sweet, .control { position: relative; width: min(100%, 68px); height: 68px; padding: 0; border: 0;
+  border-radius: 50%; background: transparent; color: #000; font: 850 26px/1 system-ui, sans-serif;
+  cursor: pointer; touch-action: manipulation; user-select: none }
+.sweet:focus-visible, .control:focus-visible { outline: 3px solid #204b8b; outline-offset: 2px }
+.sweet-art { position: absolute; inset: 0; display: grid; place-items: center;
+  background: var(--key-art) center / contain no-repeat; pointer-events: none }
+.control { font-size: 20px }
+.control.erase { font-size: 30px; font-weight: 950 }
+.control.erase:disabled { opacity: .68 }
+.control:disabled { opacity: .42; cursor: default }
+.demo-target { outline: 3px solid #204b8b; outline-offset: -3px }
+.demo-finger { position: absolute; left: 53%; top: 58%; z-index: 2;
+  font-size: 60px; pointer-events: none }
+@media (max-width: 440px) {
+  .keypad-instruction { font-size: 15px; line-height: 1.35; padding-bottom: 8px }
+  .candy-keypad { max-width: 275px; padding: 8px 10px }
+  .slot { height: 32px; font-size: 21px }
+  .slots { margin-bottom: 14px }
+  .sweets { gap: 4px }
+  .sweet, .control { width: min(100%, 52px); height: 52px; font-size: 23px }
+  .control { font-size: 16px }
+  .control.erase { font-size: 25px }
+  .demo-finger { font-size: 45px }
+}
+.slot { contain: layout paint; }
+.fly {
+  will-change: transform;
+  position: fixed; z-index: 5; pointer-events: none;
+  display: grid; place-items: center; border-radius: 50%;
+  color: #000; background: #fff1c5; box-shadow: 0 2px 8px #a44a6644;
+  font-size: 24px; font-weight: 850; line-height: 1;
+}
+.sweet-art, .slot { font-weight: 950; -webkit-text-stroke: .35px currentColor; }
+.control .sweet-art {font-weight:1000;-webkit-text-stroke:.85px currentColor;}
+.control.erase .sweet-art {-webkit-text-stroke:1.35px currentColor;}
+.control:disabled {opacity:.72;}
+</style>
+<p class="keypad-instruction" id="practice-instruction" hidden>Khi nghe các số, con chạm từng viên kẹo số theo đúng thứ tự. Xem bạn nhỏ bấm 2, 5, 9 rồi thử nhập ba số trên bàn phím.</p>
+<main class="candy-keypad" aria-label="Bàn phím kẹo">
+  <div class="slots" id="slots" aria-live="polite" aria-label="Ba số đã chọn">
+    <span class="slot"></span><span class="slot"></span><span class="slot"></span>
+  </div>
+  <div class="sweets" id="sweets"></div>
+</main>
+<script>
+const send = (type, value = {}) => parent.postMessage({isStreamlitMessage: true, type, ...value}, "*");
+const slots = [...document.querySelectorAll(".slot")];
+const grid = document.querySelector("#sweets");
+let digits = [];
+let round = null;
+let pending = [];
+let lastPublished = "";
+let practice = false;
+const digitButtons = new Map();
+const clear = document.createElement("button");
+const erase = document.createElement("button");
+for (const [button, symbol, label] of [[clear, "Xóa", "Xóa cả ba ô"], [erase, "←", "Xóa số cuối"]]) {
+  button.type = "button";
+  button.className = button === erase ? "control erase" : "control";
+  const art = document.createElement("span");
+  art.className = "sweet-art";
+  art.style.setProperty("--key-art", button === clear ? "url(candy-10.webp)" : "url(candy-11.webp)");
+  art.textContent = symbol;
+  button.append(art);
+  button.setAttribute("aria-label", label);
+}
+
+function render() {
+  slots.forEach((slot, index) => { slot.textContent = digits[index] ?? ""; });
+  clear.disabled = pending.length > 0 || digits.length === 0;
+  erase.disabled = pending.length > 0 || digits.length === 0;
+}
+
+async function animateDigit(button, digit, slot) {
+  const art = button.querySelector(".sweet-art");
+  const from = button.getBoundingClientRect();
+  const to = slot.getBoundingClientRect();
+  const flyer = document.createElement("span");
+  flyer.className = "fly";
+  flyer.setAttribute("aria-hidden", "true");
+  flyer.textContent = digit;
+  const size = 34;
+  Object.assign(flyer.style, {
+    left: (from.left + (from.width - size) / 2) + "px",
+    top: (from.top + (from.height - size) / 2) + "px",
+    width: size + "px",
+    height: size + "px",
+  });
+  art.style.visibility = "hidden";
+  document.body.append(flyer);
+  const x = to.left + to.width / 2 - (from.left + from.width / 2);
+  const y = to.top + to.height / 2 - (from.top + from.height / 2);
+  try {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      flyer.style.visibility = "hidden";
+      await new Promise(resolve => setTimeout(resolve, 80));
+    } else {
+      await flyer.animate([
+        {transform: "translate(0, 0)"},
+        {transform: `translate(${x}px, ${y}px) scale(.8)`}
+      ], {duration: 340, easing: "cubic-bezier(.25,.65,.35,1)", fill: "forwards"}).finished;
+    }
+  } finally {
+    flyer.remove();
+    art.style.visibility = "";
+  }
+}
+
+async function pick(button, digit) {
+  if (digits.length + pending.length >= slots.length) return;
+  const queue = pending;
+  queue.push({button, digit});
+  if (queue.length > 1) return;
+
+  render();
+  while (queue === pending && queue.length) {
+    const next = queue[0];
+    try {
+      await animateDigit(next.button, next.digit, slots[digits.length]);
+    } catch {
+      // A canceled animation must not discard the selected digit.
+    }
+    if (queue !== pending) return;
+    queue.shift();
+    digits.push(next.digit);
+    publishDigits();
+  }
+}
+
+for (const digit of [1,2,3,4,5,6,7,8,9,-1,0,-2]) {
+  if (digit < 0) {
+    grid.append(digit === -1 ? clear : erase);
+    continue;
+  }
+  const button = document.createElement("button");
+  const art = document.createElement("span");
+  button.type = "button";
+  button.className = "sweet";
+  button.setAttribute("aria-label", `Số ${digit}`);
+  art.className = "sweet-art";
+  art.style.setProperty("--key-art", `url(candy-${digit}.webp)`);
+  art.setAttribute("aria-hidden", "true");
+  const number = document.createElement("span");
+  number.className = "number";
+  number.textContent = digit;
+  art.append(number);
+  button.append(art);
+  grid.append(button);
+  digitButtons.set(digit, button);
+  button.onclick = () => pick(button, String(digit));
+}
+// The example uses its own display state and never submits or changes practice input.
+const demoSequence = [2, 5, 9];
+const finger = document.createElement("span");
+finger.className = "demo-finger";
+finger.setAttribute("aria-hidden", "true");
+finger.textContent = "👆";
+let demoTimer;
+let demoTarget;
+function clearDemoTarget() {
+  demoTarget?.classList.remove("demo-target");
+  demoTarget = null;
+  finger.remove();
+}
+function stopDemo() {
+  if (demoTimer === undefined) return;
+  clearTimeout(demoTimer);
+  demoTimer = undefined;
+  clearDemoTarget();
+  render();
+}
+function showDemo(index = 0) {
+  clearDemoTarget();
+  if (index === demoSequence.length) {
+    demoTimer = setTimeout(() => {
+      render();
+      showDemo();
+    }, 1350);
+    return;
+  }
+  const digit = demoSequence[index];
+  demoTarget = digitButtons.get(digit);
+  demoTarget.classList.add("demo-target");
+  demoTarget.append(finger);
+  demoTimer = setTimeout(() => {
+    slots[index].textContent = digit;
+    demoTimer = setTimeout(() => showDemo(index + 1), 420);
+  }, 480);
+}
+for (const event of ["pointerdown", "focusin", "keydown", "click"]) {
+  grid.addEventListener(event, stopDemo, true);
+}
+
+function publishDigits() {
+  render();
+  // Partial input stays in the keypad. Notify the host when a complete
+  // answer is ready or when a previously complete answer is edited.
+  const answer = digits.length === slots.length ? digits.join("") : "";
+  if (!practice && answer !== lastPublished) {
+    lastPublished = answer;
+    send("streamlit:setComponentValue", {value: {round, digits: answer}, dataType: "json"});
+  }
+}
+clear.onclick = () => { digits = []; publishDigits(); };
+erase.onclick = () => { digits.pop(); publishDigits(); };
+window.addEventListener("message", event => {
+  if (event.source !== parent || event.data?.type !== "streamlit:render") return;
+  const args = event.data.args;
+  if (round !== args.round) {
+    stopDemo();
+    round = args.round;
+    practice = Boolean(args.practice);
+    document.getElementById("practice-instruction").hidden = !practice;
+    digits = [];
+    lastPublished = "";
+    pending = [];
+    render();
+    if (practice) demoTimer = setTimeout(showDemo, 700);
+  }
+});
+function resizeFrame() {
+  send("streamlit:setFrameHeight", {height: Math.ceil(document.body.getBoundingClientRect().height) + 2});
+}
+new ResizeObserver(resizeFrame).observe(document.body);
+window.addEventListener("message", event => {
+  if (event.source === parent && event.data?.type === "streamlit:render") resizeFrame();
+});
+render();
+send("streamlit:componentReady", {apiVersion: 1});
+</script>
+</html>

@@ -1,0 +1,805 @@
+<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;font:16px Arial;color:#193b59;background:transparent}.layout{display:grid;grid-template-columns:1.7fr 1fr;gap:20px;align-items:center;padding:14px 8px}.chart{padding:8px;border-radius:20px;background:linear-gradient(145deg,#fff,#edf4fb);box-shadow:6px 6px 14px #ccd9e7,-4px -4px 12px #fff}.chart svg{width:100%;height:auto;display:block}.controls{display:flex;flex-direction:column;gap:12px}.ears,.answers{display:flex;gap:10px}button{flex:1;min-width:0;min-height:52px;height:52px;border:1px solid #fff;border-radius:15px;padding:8px;font:700 16px Arial;color:#345c7b;background:linear-gradient(145deg,#fff,#e0eaf4);box-shadow:4px 5px 9px #c3d2e2,-3px -3px 9px #fff,inset 0 1px 0 #fff;touch-action:manipulation;transition:none;transform:none}button.selected,#start,#yes{color:white;background:linear-gradient(145deg,#269be3,#075fb8);border:1px solid #7bb8e3;box-shadow:4px 5px 9px #bccfe2,inset 0 2px 1px #ffffff55,inset 0 -3px 2px #034c8244}#no{background:linear-gradient(145deg,#748da3,#385972);color:white}button:active:not(:disabled){box-shadow:inset 3px 3px 7px #173e6260,inset -2px -2px 5px #ffffff60}button:disabled{cursor:default;opacity:1;transform:none}#current{font-weight:750;text-align:center;font-size:19px;line-height:1.4;height:50px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#eef5fc;box-shadow:inset 2px 2px 5px #d4e0ec,inset -2px -2px 5px white}#error{font-size:13px;color:#ab2020;min-height:18px}.signal{opacity:.75;animation:signal-on .25s ease-out 1}.awaiting{opacity:.6}@keyframes signal-on{from{opacity:0}to{opacity:.75}}@media(max-width:520px){.layout{gap:12px;grid-template-columns:1fr;padding:8px 5px}.chart{padding:5px;border-radius:14px}.controls{gap:10px;display:grid;grid-template-columns:1fr 1fr}.ears{grid-column:1}.answers{grid-column:1 / -1}#current{grid-column:1 / -1}#confirmed,#error{grid-column:1 / -1}button{min-height:48px;height:48px;padding:6px 3px;font-size:14px;border-radius:12px}#current{font-size:15px;height:42px}.ears,.answers{gap:6px}}@media(max-width:340px){button{font-size:12px}.layout{gap:7px}}
+.child-tone .layout { grid-template-columns: minmax(0, 1fr); max-width: 430px; margin: auto; gap: 10px }
+.child-tone .chart { display: none }
+.child-tone .controls { display: flex }
+.child-tone .tone-response { gap: 14px }
+/* Gloss and depth are drawn with layered gradients so every candy scales crisply. */
+.candy-piece {
+  --shade: #a82168;
+  --color: #f9539e;
+  --light: #ffd4ec;
+  --shine: radial-gradient(ellipse at 31% 19%, #fff 0%, #ffffffab 13%, transparent 42%);
+  --sugar: inset 0 2px 3px #fff9, inset 0 -5px 8px #37092760, 0 4px 7px #55335743;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #28142d;
+  background: var(--shine), var(--pattern, linear-gradient(150deg, var(--light), var(--color) 57%, var(--shade)));
+  box-shadow: var(--sugar);
+}
+.candy-piece.round {
+  border-radius: 50%;
+  --pattern: conic-gradient(from 30deg, var(--color), var(--light), var(--color), var(--light),
+    var(--color), var(--light), var(--color), var(--light), var(--color));
+}
+.candy-piece.wrapped { border-radius: 13px; isolation: isolate }
+.candy-piece.wrapped::before, .candy-piece.wrapped::after {
+  content: ""; position: absolute; top: 8%; bottom: 8%; width: 20px;
+  background: repeating-linear-gradient(155deg, var(--shade), var(--color) 8px, var(--light) 13px);
+  clip-path: polygon(0 0, 100% 32%, 100% 68%, 0 100%, 15% 67%, 0 48%, 16% 31%);
+  z-index: -1; pointer-events: none;
+}
+.candy-piece.wrapped::before { left: -14px }
+.candy-piece.wrapped::after { right: -14px; transform: scaleX(-1) }
+.candy-berry { --color: #ff528a; --shade: #a91056; --light: #ffd6e6 }
+.candy-lemon { --color: #ffbd36; --shade: #ad4b08; --light: #fff5b5 }
+.candy-mint { --color: #4bd8a9; --shade: #14876c; --light: #d2fff1 }
+.candy-blue { --color: #5eb8ff; --shade: #2458a0; --light: #e0f7ff }
+.candy-grape { --color: #b984ff; --shade: #6a329f; --light: #f2dbff }
+.candy-orange { --color: #ff884c; --shade: #b52e18; --light: #ffe2b9 }
+.child-tone .tone-response { display: none }
+.candy-game { display: none }
+.child-tone .candy-game {
+  display: grid; gap: 13px; padding: 9px 9px 13px; background: #fff3f8;
+  border-radius: 22px; user-select: none;
+}
+.candy-rack, .candy-baskets { display: flex; justify-content: space-evenly; gap: 8px }
+.candy-rack { border-top: 4px solid #ca9ab9; margin-top: 3px }
+.candy-rack > div { position: relative; width: 15%; max-width: 58px; padding-top: 19px }
+.candy-rack > div:nth-child(even) { padding-top: 31px }
+.candy-rack > div::before { content: ""; position: absolute; top: 0; left: 50%;
+  height: 32px; width: 2px; background: #d5a1c2; pointer-events: none }
+.candy-rack .candy-piece {
+  width: 100%; height: 46px; min-height: 44px; padding: 0; border: 0;
+  touch-action: none; cursor: pointer;
+}
+.candy-rack .wrapped { width: 85%; margin: auto; height: 46px; border-radius: 18px 13px }
+.candy-rack .wrapped::before { left: -9px }
+.candy-rack .wrapped::after { right: -9px }
+.candy-rack .wrapped::before, .candy-rack .wrapped::after { width: 12px }
+.candy-rack .diamond { border-radius: 18%; rotate: -12deg }
+.candy-rack .oval { border-radius: 45% 55% 52% 48%; rotate: 15deg }
+.candy-rack .candy-piece:disabled { cursor: default; opacity: .58 }
+.candy-baskets { gap: 12px; margin-top: 4px }
+.candy-baskets .basket {
+  position: relative; height: 70px; min-height: 70px; border-radius: 12px 12px 24px 24px;
+  border: 3px solid #a96135; color: #3e2216; line-height: 1.2; font-weight: 800;
+  background: repeating-linear-gradient(32deg, #f4cca2 0 5px, #e7b584 5px 9px, #f7d8ac 9px 13px);
+  box-shadow: inset 0 9px 8px #97582d63, 0 4px 6px #7e515940;
+}
+.candy-baskets .basket::before {
+  content: ""; position: absolute; inset: -5px -4px auto; height: 11px;
+  border-radius: 8px; background: linear-gradient(#ffe3bc, #b87143); pointer-events: none;
+}
+.candy-baskets .basket span { background: #fff7e8; border-radius: 8px; padding: 3px 6px }
+.candy-baskets .basket.over { outline: 3px solid #79558a; outline-offset: 2px }
+.candy-rack .candy-piece[aria-pressed="true"] { outline: 3px solid #79558a; outline-offset: 2px }
+.candy-ghost { position: fixed; z-index: 20; margin: 0; pointer-events: none; translate: -50% -50% }
+.child-tone #prompt {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px !important;
+  color: #b91c1c;
+  line-height: 1.15 !important;
+  overflow: auto;
+  display: grid;
+  align-content: center;
+  font-size: 16px !important;
+  font-weight: 650;
+}
+.candy-instruction { display:none }
+.candy-instruction span { white-space: nowrap }
+.child-tone .candy-instruction {
+  display:block; width:100%; margin:0; text-align:center;
+  font-size:18px; line-height:1.46; font-weight:650; color:#253952
+}
+.child-tone .candy-game {
+  background: radial-gradient(ellipse at 35% 18%,#fffdf1 0%,#fff1f7 53%,#efe8ff 100%);
+  padding:14px 15px 18px; gap:17px;
+}
+.candy-rack { border-color:#ab739e; border-radius:5px }
+.candy-rack .candy-piece, .candy-ghost {
+  --shine:radial-gradient(ellipse at 28% 18%,#fff 0%,#ffffffb3 12%,transparent 38%);
+}
+.candy-rack .candy-piece:disabled { opacity:.82 }
+.candy-berry { --color:#f52c7d; --shade:#a40b44; --light:#ffcade }
+.candy-blue { --color:#079fdf; --shade:#075183; --light:#cef7ff }
+.candy-mint { --color:#1cca85; --shade:#078257; --light:#d6ffc8 }
+.candy-grape { --color:#9e51ec; --shade:#5a2b8a; --light:#f0d9ff }
+.candy-orange { --color:#ff772b; --shade:#ae3410; --light:#ffe2a7 }
+.candy-lemon { --color:#ffbc08; --shade:#ad7208; --light:#fff4ad }
+.candy-piece.wrapped.candy-lemon { --pattern:repeating-linear-gradient(135deg,#ffba0b 0 10px,#fff2c3 10px 17px) }
+.candy-piece.wrapped.candy-orange { --pattern:radial-gradient(circle,#fff1c8 16%,transparent 20%) 0 0 / 14px 14px,linear-gradient(140deg,#ffda6b,#ff8435,#b9360f) }
+.candy-baskets { align-items:stretch; gap:15px; margin:4px 0 0 }
+.candy-baskets .basket {
+  --rim:#ad6631; --rim-light:#ffd9a6; --deep:#64371c; --weave:#d69457;
+  --face:#f3bb81; --badge:#fff4d5;
+  min-height:106px; height:106px; padding:0; position:relative; isolation:isolate; border:0;
+  background:none; box-shadow:none; border-radius:30% 30% 24% 24%;
+  display:grid; place-items:center; align-content:end; padding-bottom:16px;
+}
+.candy-baskets .basket:nth-child(2) {
+  --rim:#96618d; --rim-light:#f1bddd; --deep:#573553; --weave:#cb8bb0;
+  --face:#e6a4c9; --badge:#fff0fb;
+}
+.candy-baskets .basket::before {
+  inset:2px 0 auto; height:39px; z-index:1; border:5px solid var(--rim-light);
+  border-bottom-color:var(--rim); border-radius:50%;
+  background:radial-gradient(ellipse at 50% 100%,var(--rim),var(--deep) 70%);
+  box-shadow:0 2px 3px var(--deep),inset 0 4px 7px #21081a80;
+}
+.candy-baskets .basket::after {
+  content:""; position:absolute; inset:26px 3px 0; z-index:-1; pointer-events:none;
+  border-radius:9% 9% 28% 28% / 20% 20% 46% 46%;
+  border:2px solid var(--rim);
+  background:linear-gradient(90deg,#3d152e40,transparent 20% 72%,#3d152e52),
+    repeating-linear-gradient(21deg,#6e3a302a 0 2px,transparent 3px 8px),
+    repeating-linear-gradient(103deg,var(--face) 0 4px,var(--weave) 5px 9px);
+  box-shadow:inset 0 -10px 13px #4d25434d,0 9px 9px -5px #48213b75;
+}
+.candy-baskets .basket span {
+  font-size:clamp(14px,4vw,18px); padding:5px 9px; color:#40203a; white-space:nowrap;
+  background:var(--badge); box-shadow:0 2px 3px #41203640,inset 0 1px 1px white;
+}
+/* Keep the rack and action buttons in the iframe's measured flow. */
+.child-tone .controls { gap: 8px }
+.child-tone .layout { gap: 5px; padding-top: 34px }
+.child-tone .candy-game { padding: 0 10px 12px; gap: 9px }
+.child-tone .candy-instruction { font-size: 15px }
+.child-tone .candy-baskets .basket { min-height: 108px; height: 108px; padding-bottom: 9px }
+/* Each position blooms independently without changing the rack height. */
+.candy-rack > div .bloom {
+  position: absolute;
+  inset: auto -9px 0;
+  height: 64px;
+  pointer-events: none;
+}
+.bloom img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 0 5px #ffdb8a);
+}
+.bloom::after {
+  content: "✦";
+  position: absolute;
+  top: 12%;
+  right: 8%;
+  color: #fff3b1;
+  text-shadow: 0 0 6px #f99f15;
+  animation: bloom-glint 700ms ease-in-out infinite alternate;
+}
+
+@keyframes bloom-glint {
+  from { opacity: .4; transform: scale(.7) }
+  to { opacity: 1; transform: scale(1.25) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bloom::after { animation: none }
+}
+.candy-piece.candy-lime { --color:#85d632; --shade:#43801a; --light:#eeffa9 }
+.candy-piece.candy-cherry { --color:#ed394c; --shade:#9f1234; --light:#ffc9d1 }
+.candy-piece.candy-rose { --color:#ec6dba; --shade:#a62789; --light:#ffe0f7 }
+.candy-piece.candy-aqua { --color:#38cdda; --shade:#087aaf; --light:#c9fff5 }
+
+[hidden] { display: none !important }
+.pt-preparation {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, 430px);
+  min-height: 230px;
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.pt-preparation.is-loading {
+  min-height: 420px;
+  border: 1px solid #d9e6ef;
+  border-radius: 22px;
+}
+@media (max-width: 600px) {
+  .pt-preparation.is-loading { min-height: clamp(230px, 80dvh, 420px) }
+}
+.falling-candy { position: absolute; inset: 0; pointer-events: none }
+.falling-candy > * { position: absolute; top: -96px; left: var(--x); width: clamp(36px, var(--size), 94px);
+  animation: candy-fall var(--duration) linear var(--delay) infinite }
+.falling-candy .lollipop { width: clamp(28px, var(--size), 60px); padding-bottom: 60px; }
+.falling-candy .lollipop img { position: relative; z-index: 1; display: block; width: 100%; }
+.falling-candy .lollipop::after {
+  content: ""; position: absolute; width: 5px; height: 65px; bottom: 0; left: calc(50% - 2.5px);
+  border-radius: 4px; background: linear-gradient(90deg,#d3c4b4,#fff,#dfd3c6);
+}
+.falling-candy .long-candy { width: clamp(68px, var(--size), 135px); }
+@keyframes candy-fall {
+  from { opacity: 1; transform: translateY(0) rotate(-45deg) }
+  78% { opacity: 1 }
+  to { opacity: 0; transform: translateY(var(--fall-distance, 450px)) rotate(225deg) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .falling-candy > * { animation: none; top: var(--still-y) }
+  .falling-candy > :nth-child(even) { display: none }
+}
+.child-tone .candy-baskets .basket span {
+  position: absolute;
+  z-index: 2;
+  inset: 42% 4px 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #341b27;
+  font-weight: 850;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@keyframes basket-reminder {
+  0%, 58%, 100% { rotate: 0deg; }
+  12%, 36% { rotate: -2deg; }
+  24%, 48% { rotate: 2deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .child-tone .candy-baskets .basket:enabled {
+    animation: basket-reminder 1.25s ease-in-out infinite;
+  }
+}
+
+/* The original sweet stays in the layout for pointer capture, but cannot paint. */
+.child-tone .candy-rack :is(.sprouting, .candy-in-flight) > button.candy-piece {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.child-tone .candy-game {
+  margin-top: -12px;
+  background: transparent;
+  box-shadow: none;
+}
+.child-tone .candy-rack {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  --branch-height: 97px;
+  gap: 0;
+  background: url("candy-branches.webp") center top / 100% var(--branch-height) no-repeat;
+}
+
+.frequency-slot { display: none }
+.child-tone .frequency-slot {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  margin-block: -10px 0;
+}
+#current-frequency {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #4c2486;
+  filter: drop-shadow(0 1px 0 #411974) drop-shadow(0 2px 1px #41197433);
+}
+@supports (background-clip: text) {
+  .child-tone #current-frequency:not([hidden]) {
+    background: linear-gradient(to bottom, #6330a3 22%, #b67ae6 49%, #7037b3 56%, #4c2486 85%);
+    background-clip: text;
+    color: transparent;
+  }
+}
+.child-tone .candy-rack > div {
+  flex: 0 0 12.5%;
+  max-width: none;
+  left: var(--vine-offset);
+  padding-top: calc(var(--branch-height) * var(--vine-tip) - 8px);
+}
+.child-tone .candy-rack > div::before { content: none }
+/* Align the center of each candy body with a painted vine tip. */
+.child-tone .candy-rack > div:nth-child(1) { --vine-offset: -1.47%; --vine-tip: .86 }
+.child-tone .candy-rack > div:nth-child(2) { --vine-offset: -5.75%; --vine-tip: .85 }
+.child-tone .candy-rack > div:nth-child(3) { --vine-offset: -7.25%; --vine-tip: .73 }
+.child-tone .candy-rack > div:nth-child(4) { --vine-offset: -6.31%; --vine-tip: .70 }
+.child-tone .candy-rack > div:nth-child(5) { --vine-offset: -8.81%; --vine-tip: .94 }
+.child-tone .candy-rack > div:nth-child(6) { --vine-offset: -7.64%; --vine-tip: .75 }
+.child-tone .candy-rack > div:nth-child(7) { --vine-offset: -3.69%; --vine-tip: .74 }
+.child-tone .candy-rack > div:nth-child(8) { --vine-offset: 1.03%; --vine-tip: .86 }
+body:has(> .candy-ghost.is-held),
+body:has(> .candy-ghost.is-held) * {
+  cursor: pointer !important;
+}
+#chart {
+  width: 50%;
+  margin-inline: auto;
+  padding: 4px;
+}
+@media (max-width: 600px) {
+  #chart svg {
+    max-width: 130px !important;
+    max-height: 130px !important;
+  }
+}
+@media (max-width: 520px) {
+  #chart { padding: 2.5px }
+}
+@media (max-width: 520px) {
+  .child-tone .layout { gap: 4px; padding: 21px 6px 4px }
+  .child-tone .controls { gap: 5px }
+  .child-tone .candy-instruction { font-size: 14px; line-height: 1.3 }
+  .child-tone #prompt { height: auto; min-height: 38px !important; padding: 1px 4px !important; font-size: 13px !important }
+  .child-tone #start { height: 48px }
+  .child-tone .frequency-slot { margin: -6px 0 0; flex-basis: 18px }
+  .child-tone .candy-game { margin-top: -9px; padding: 0 5px 4px; gap: 4px }
+  .child-tone .candy-rack {
+    --branch-height: calc((100vw - 22px) * .24 + 14px);
+  }
+  .child-tone .candy-baskets { gap: 10px }
+  .child-tone .candy-baskets .basket { min-height: 88px; height: 88px }
+  .child-tone .candy-baskets .basket::before { height: 28px }
+  .child-tone .candy-baskets .basket span { font-size: 15px }
+}
+button, button :is(span, strong) {
+  font-weight: 850 !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+.child-tone .layout button {
+  color: #000 !important;
+  font-weight: 500 !important;
+}
+.child-tone .layout .candy-baskets .basket span {
+  color: #000;
+  font-weight: 850 !important;
+}
+.child-tone .candy-rack .candy-piece {
+  display: grid;
+  margin-inline: auto;
+  width: min(100%, 48.33px);
+  height: calc(46px * 5 / 6);
+  min-height: 0;
+}
+.child-tone .candy-rack .wrapped { width: min(85%, 41.08px) }
+.child-tone .candy-rack .wrapped::before { left: -6px }
+.child-tone .candy-rack .wrapped::after { right: -6px }
+.child-tone .candy-rack .wrapped::before,
+.child-tone .candy-rack .wrapped::after { width: 8px }
+.mobile-rain-candy { display: none }
+@media (max-width: 520px) {
+  .child-tone .candy-rack .candy-piece { height: calc(44px * 5 / 6) }
+}
+.child-tone .pt-preparation.is-loading.mobile-rain {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(155deg, #f6faff, #e9f0f8);
+}
+.child-tone .mobile-rain .falling-candy > .mobile-rain-candy { display: block }
+@media (prefers-reduced-motion: reduce) {
+  .child-tone .falling-candy > .mobile-rain-candy:nth-child(even) { display: none }
+}
+body:not(.child-tone) :is(#start, #restart, #right, #left, #yes, #no, #back, #show-result) {
+  background: linear-gradient(145deg,#fff,#e0eaf4);
+  color: #193b59;
+  border: 1px solid #fff;
+}
+body:not(.child-tone) .ears .selected { outline: 2px solid #494349; }
+body:not(.child-tone) .layout {
+  display:grid; grid-template-columns:minmax(0,1fr); max-width:640px; margin-inline:auto;
+  align-items:center; gap:8px; padding:6px;
+}
+body:not(.child-tone) .plot {display:contents;}
+body:not(.child-tone) .layout,
+body:not(.child-tone) .layout :is(button,span,svg,text) {font-family:"Times New Roman",Times,serif !important;}
+body:not(.child-tone) #prompt {
+  grid-column:1/-1; height:34px; min-height:34px!important; padding:0 4px!important; display:grid; align-content:center; line-height:1.2!important;
+}
+.chart-panel {min-width:0;}
+body:not(.child-tone) .chart-panel {margin-top:-4px;}
+.child-tone .answers:has(#show-result) {display:grid; grid-template-columns:repeat(3,minmax(0,1fr));}
+.child-tone .chart-panel {display:none;}
+.chart-legend {display:flex; justify-content:center; flex-wrap:wrap; gap:2px 10px; margin-top:4px; font-size:14px;}
+.chart-legend b {font-size:18px; vertical-align:middle;}
+
+body:not(.child-tone) #error:empty {display:none;}
+body:not(.child-tone) #chart {grid-column:1; width:100%; min-width:0; padding:2px;}
+body:not(.child-tone) #chart svg {
+  display:block; width:100%!important; height:calc(clamp(235px,65vw,380px) + 12px)!important;
+  max-height:none!important; max-width:none!important; margin:0;
+}
+body:not(.child-tone) .controls {
+  grid-column:1; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px;
+}
+body:not(.child-tone) .controls :is(.ears,.answers) {display:contents;}
+body:not(.child-tone) .controls button {grid-column:span 2; white-space:nowrap;}
+body:not(.child-tone) .controls :is(#yes,#no) {grid-column:span 3;}
+body:not(.child-tone) #error {grid-column:1/-1;}
+body:not(.child-tone) .controls button {
+  width:100%; height:auto; min-height:44px; padding:4px 2px;
+  font-size:clamp(14px,3.8vw,17px); line-height:1.2;
+}
+.child-tone .layout {padding-top:12px;}
+@media(max-width:520px){.child-tone .layout{padding-top:8px;}}
+</style><link rel="stylesheet" href="candy_buttons.css"><body>
+<section class="pt-preparation" id="pt-preparation" hidden aria-label="Chuẩn bị đo đơn âm">
+  <div class="falling-candy" id="falling-candy" hidden aria-hidden="true">
+    <img src="rain-plain-0.webp" alt="" style="--x:1.0%;--size:9%;--delay:-0.00s;--duration:2.60s;--still-y:12px">
+    <img src="rain-stick-0.webp" alt="" style="--x:27.5%;--size:12%;--delay:-1.54s;--duration:2.89s;--still-y:103px">
+    <img src="rain-swirl-0.webp" alt="" style="--x:53.9%;--size:9%;--delay:-3.08s;--duration:3.18s;--still-y:219px">
+    <img src="rain-wrapped-0.webp" alt="" style="--x:80.4%;--size:12%;--delay:-1.26s;--duration:3.47s;--still-y:297px">
+    <img src="rain-plain-3.webp" alt="" style="--x:16.1%;--size:9%;--delay:-2.80s;--duration:3.76s;--still-y:12px">
+    <img src="rain-stick-1.webp" alt="" style="--x:42.6%;--size:12%;--delay:-0.98s;--duration:2.60s;--still-y:103px">
+    <img src="rain-swirl-1.webp" alt="" style="--x:69.0%;--size:9%;--delay:-2.52s;--duration:2.89s;--still-y:219px">
+    <img src="rain-wrapped-1.webp" alt="" style="--x:4.8%;--size:12%;--delay:-0.70s;--duration:3.18s;--still-y:297px">
+    <img src="rain-plain-4.webp" alt="" style="--x:31.2%;--size:9%;--delay:-2.24s;--duration:3.47s;--still-y:12px">
+    <img src="rain-stick-2.webp" alt="" style="--x:57.7%;--size:12%;--delay:-0.42s;--duration:3.76s;--still-y:103px">
+    <img src="rain-swirl-2.webp" alt="" style="--x:84.2%;--size:9%;--delay:-1.96s;--duration:2.60s;--still-y:219px">
+    <img src="rain-wrapped-2.webp" alt="" style="--x:19.9%;--size:12%;--delay:-0.14s;--duration:2.89s;--still-y:297px">
+    <img src="rain-plain-5.webp" alt="" style="--x:46.4%;--size:9%;--delay:-1.68s;--duration:3.18s;--still-y:12px">
+    <img src="rain-stick-3.webp" alt="" style="--x:72.8%;--size:12%;--delay:-3.22s;--duration:3.47s;--still-y:103px">
+    <img src="rain-swirl-4.webp" alt="" style="--x:8.6%;--size:9%;--delay:-1.40s;--duration:3.76s;--still-y:219px">
+    <img src="rain-wrapped-3.webp" alt="" style="--x:35.0%;--size:12%;--delay:-2.94s;--duration:2.60s;--still-y:297px">
+    <img src="rain-plain-7.webp" alt="" style="--x:61.5%;--size:9%;--delay:-1.12s;--duration:2.89s;--still-y:12px">
+    <img src="rain-stick-4.webp" alt="" style="--x:87.9%;--size:12%;--delay:-2.66s;--duration:3.18s;--still-y:103px">
+    <img src="rain-swirl-6.webp" alt="" style="--x:23.7%;--size:9%;--delay:-0.84s;--duration:3.47s;--still-y:219px">
+    <img src="rain-wrapped-4.webp" alt="" style="--x:50.1%;--size:12%;--delay:-2.38s;--duration:3.76s;--still-y:297px">
+    <img src="rain-plain-9.webp" alt="" style="--x:76.6%;--size:9%;--delay:-0.56s;--duration:2.60s;--still-y:12px">
+    <img src="rain-stick-5.webp" alt="" style="--x:12.3%;--size:12%;--delay:-2.10s;--duration:2.89s;--still-y:103px">
+    <img src="rain-swirl-9.webp" alt="" style="--x:38.8%;--size:9%;--delay:-0.28s;--duration:3.18s;--still-y:219px">
+    <img src="rain-wrapped-5.webp" alt="" style="--x:65.3%;--size:12%;--delay:-1.82s;--duration:3.47s;--still-y:297px">
+    <span class="lollipop" style="--x:12%;--size:10%;--delay:-0.43s;--duration:3.07s;--still-y:45px"><img src="rain-swirl-0.webp" alt=""></span>
+    <span class="lollipop" style="--x:35%;--size:10%;--delay:-1.04s;--duration:3.28s;--still-y:128px"><img src="rain-plain-3.webp" alt=""></span>
+    <span class="lollipop" style="--x:58%;--size:10%;--delay:-1.65s;--duration:3.49s;--still-y:211px"><img src="rain-swirl-6.webp" alt=""></span>
+    <span class="lollipop" style="--x:81%;--size:10%;--delay:-2.26s;--duration:3.70s;--still-y:294px"><img src="rain-plain-9.webp" alt=""></span>
+    <img src="rain-stick-0.webp" alt="" class="long-candy" style="--x:17%;--size:22%;--delay:-2.87s;--duration:3.91s;--still-y:45px">
+    <img src="rain-stick-1.webp" alt="" class="long-candy" style="--x:40%;--size:22%;--delay:-0.48s;--duration:3.07s;--still-y:128px">
+    <img src="rain-stick-2.webp" alt="" class="long-candy" style="--x:63%;--size:22%;--delay:-1.09s;--duration:3.28s;--still-y:211px">
+    <img src="rain-stick-3.webp" alt="" class="long-candy" style="--x:86%;--size:22%;--delay:-1.70s;--duration:3.49s;--still-y:294px">
+    <img src="rain-stick-4.webp" alt="" class="long-candy" style="--x:22%;--size:22%;--delay:-2.31s;--duration:3.70s;--still-y:45px">
+    <img src="rain-stick-5.webp" alt="" class="long-candy" style="--x:45%;--size:22%;--delay:-2.92s;--duration:3.91s;--still-y:128px">
+    <img src="rain-wrapped-2.webp" alt="" style="--x:68%;--size:10%;--delay:-0.53s;--duration:3.07s;--still-y:211px">
+    <img src="rain-wrapped-4.webp" alt="" style="--x:4%;--size:10%;--delay:-1.14s;--duration:3.28s;--still-y:294px">
+    <img class="mobile-rain-candy" src="rain-plain-0.webp" alt="" style="--x:1%;--size:8%;--delay:-0.17s;--duration:3.15s;--still-y:45%">
+    <img class="mobile-rain-candy" src="rain-plain-3.webp" alt="" style="--x:38%;--size:9%;--delay:-0.70s;--duration:3.38s;--still-y:47%">
+    <img class="mobile-rain-candy" src="rain-plain-4.webp" alt="" style="--x:75%;--size:10%;--delay:-1.23s;--duration:3.61s;--still-y:49%">
+    <img class="mobile-rain-candy" src="rain-plain-5.webp" alt="" style="--x:23%;--size:11%;--delay:-1.76s;--duration:3.84s;--still-y:51%">
+    <img class="mobile-rain-candy" src="rain-plain-7.webp" alt="" style="--x:60%;--size:8%;--delay:-2.29s;--duration:4.07s;--still-y:53%">
+    <img class="mobile-rain-candy" src="rain-plain-9.webp" alt="" style="--x:8%;--size:9%;--delay:-2.82s;--duration:3.15s;--still-y:55%">
+    <img class="mobile-rain-candy" src="rain-stick-0.webp" alt="" style="--x:45%;--size:10%;--delay:-0.24s;--duration:3.38s;--still-y:57%">
+    <img class="mobile-rain-candy" src="rain-stick-1.webp" alt="" style="--x:82%;--size:11%;--delay:-0.77s;--duration:3.61s;--still-y:59%">
+    <img class="mobile-rain-candy" src="rain-stick-2.webp" alt="" style="--x:30%;--size:8%;--delay:-1.30s;--duration:3.84s;--still-y:61%">
+    <img class="mobile-rain-candy" src="rain-stick-3.webp" alt="" style="--x:67%;--size:9%;--delay:-1.83s;--duration:4.07s;--still-y:63%">
+    <img class="mobile-rain-candy" src="rain-stick-4.webp" alt="" style="--x:15%;--size:10%;--delay:-2.36s;--duration:3.15s;--still-y:65%">
+    <img class="mobile-rain-candy" src="rain-stick-5.webp" alt="" style="--x:52%;--size:11%;--delay:-2.89s;--duration:3.38s;--still-y:67%">
+    <img class="mobile-rain-candy" src="rain-swirl-0.webp" alt="" style="--x:89%;--size:8%;--delay:-0.31s;--duration:3.61s;--still-y:69%">
+    <img class="mobile-rain-candy" src="rain-swirl-1.webp" alt="" style="--x:37%;--size:9%;--delay:-0.84s;--duration:3.84s;--still-y:71%">
+    <img class="mobile-rain-candy" src="rain-swirl-2.webp" alt="" style="--x:74%;--size:10%;--delay:-1.37s;--duration:4.07s;--still-y:73%">
+    <img class="mobile-rain-candy" src="rain-swirl-4.webp" alt="" style="--x:22%;--size:11%;--delay:-1.90s;--duration:3.15s;--still-y:75%">
+    <img class="mobile-rain-candy" src="rain-swirl-6.webp" alt="" style="--x:59%;--size:8%;--delay:-2.43s;--duration:3.38s;--still-y:77%">
+    <img class="mobile-rain-candy" src="rain-swirl-9.webp" alt="" style="--x:7%;--size:9%;--delay:-2.96s;--duration:3.61s;--still-y:79%">
+    <img class="mobile-rain-candy" src="rain-wrapped-0.webp" alt="" style="--x:44%;--size:10%;--delay:-0.38s;--duration:3.84s;--still-y:81%">
+    <img class="mobile-rain-candy" src="rain-wrapped-1.webp" alt="" style="--x:81%;--size:11%;--delay:-0.91s;--duration:4.07s;--still-y:83%">
+    <img class="mobile-rain-candy" src="rain-wrapped-2.webp" alt="" style="--x:29%;--size:8%;--delay:-1.44s;--duration:3.15s;--still-y:85%">
+    <img class="mobile-rain-candy" src="rain-wrapped-3.webp" alt="" style="--x:66%;--size:9%;--delay:-1.97s;--duration:3.38s;--still-y:87%">
+    <img class="mobile-rain-candy" src="rain-wrapped-4.webp" alt="" style="--x:14%;--size:10%;--delay:-2.50s;--duration:3.61s;--still-y:89%">
+    <img class="mobile-rain-candy" src="rain-wrapped-5.webp" alt="" style="--x:51%;--size:11%;--delay:-3.03s;--duration:3.84s;--still-y:91%">
+  </div>
+</section>
+<div class="layout" hidden><div class="plot"><div id="prompt" role="status" style="text-align:center;font-size:14px;line-height:1.4;min-height:42px;padding:4px 6px"></div><p class="candy-instruction">Sau mỗi lượt con kéo một viên kẹo vào giỏ <span>Nghe hoặc Không nghe</span></p><div class="chart-panel"><div id="chart" class="chart"></div>
+<div class="chart-legend"><span><b style="color:#d52f3d">○</b> Tai phải</span><span><b style="color:#2164c7">×</b> Tai trái</span></div></div></div><div class="controls"><div class="ears"><button id="right">Tai phải</button><button id="left">Tai trái</button></div><button id="start">Bắt đầu đo</button><div class="frequency-slot"><span id="current-frequency" aria-label="Tần số đang đo" hidden></span></div><div class="answers tone-response"><button type="button" id="yes" aria-label="Nghe" disabled><span class="tone-answer-text">Nghe</span></button><button type="button" id="no" aria-label="Không nghe" disabled><span class="tone-answer-text">Không nghe</span></button></div><div class="candy-game"><div class="candy-rack" id="candy-rack"><div><button type="button" class="candy-piece round candy-berry" aria-label="Kẹo dâu" aria-pressed="false" disabled></button></div><div><button type="button" class="candy-piece wrapped candy-lemon" aria-label="Kẹo chanh" aria-pressed="false" disabled></button></div><div><button type="button" class="candy-piece diamond candy-mint" aria-label="Kẹo bạc hà" aria-pressed="false" disabled></button></div><div><button type="button" class="candy-piece round candy-blue" aria-label="Kẹo việt quất" aria-pressed="false" disabled></button></div><div><button type="button" class="candy-piece oval candy-grape" aria-label="Kẹo nho" aria-pressed="false" disabled></button></div><div><button type="button" class="candy-piece wrapped candy-orange" aria-label="Kẹo cam" aria-pressed="false" disabled></button></div>
+<div><button type="button" class="candy-piece oval candy-lime" aria-label="Kẹo chanh xanh" aria-pressed="false" disabled></button></div>
+<div><button type="button" class="candy-piece round candy-cherry" aria-label="Kẹo anh đào" aria-pressed="false" disabled></button></div></div>
+<div class="candy-baskets">
+  <button type="button" class="basket" id="basket-heard" disabled><span>Nghe</span></button>
+  <button type="button" class="basket" id="basket-not-heard" disabled><span>Không nghe</span></button>
+</div></div><div class="answers"><button id="back">Quay lại</button><button id="restart">Đo lại</button><button id="show-result" disabled>Kết quả</button></div><div id="error" role="alert"></div></div></div><script>
+const SEQ=[1000,2000,4000,8000,500,250],FREQS=[250,500,1000,2000,4000,8000];
+class Engine{constructor(){this.maximum=60;this.level=40;this.phase='seek';this.counts={};this.n=0;this.ever=false;this.finished=null}answer(heard){if(this.finished)throw Error('Finished');const level=this.level,phase=this.phase;this.n++;this.ever||=heard;if(phase==='up'){const c=this.counts[level]??=[0,0];c[0]+=Number(heard);c[1]++;if(heard&&c[1]>=3&&c[0]>=2&&c[0]/c[1]>=.5)return this.finished={threshold:level,nr:false,floor:level===-10}}if(this.n>=70)return this.finished={threshold:null,nr:false,inconclusive:true};if(phase==='seek'){if(heard){this.phase='down';this.level=Math.max(-10,level-10)}else if(level===60)return this.finished={threshold:level,nr:true};else this.level=Math.min(60,level+10)}else if(heard){this.phase='down';this.level=Math.max(-10,level-10);if(level-10< -10)this.phase='up'}else{this.phase='up';if(level===60)return this.finished={threshold:null,nr:false,inconclusive:true};this.level=Math.min(60,level+5)}return null}}
+let args=null,session=null,state=null,engine=null,ac=null,source=null,timer=null,epoch=0,busy=false,ready=false,seq=0;const buffers={};
+const el=id=>document.getElementById(id);function send(type,extra={}){parent.postMessage({isStreamlitMessage:true,type,...extra},'*')}let frameHeight;
+function resize() {
+  const height = Math.ceil(document.body.getBoundingClientRect().height) + 8;
+  if (height !== frameHeight) {
+    frameHeight = height;
+    send('streamlit:setFrameHeight', {height});
+  }
+}function publish(action=null){send('streamlit:setComponentValue',{value:{session,seq:++seq,snapshot:state,action},dataType:'json'})}function lock(){
+ const complete = !state.running && ['R','L'].every(ear => SEQ.every(freq =>
+   state.rows.some(row => row.ear === ear && row.freq === freq)));
+ el('show-result').disabled = !complete;
+ if(args?.child_mode)lockCandy();el('yes').disabled=el('no').disabled=!ready;el('left').disabled=el('right').disabled=state.running;el('start').disabled=state.running&&!el('error').textContent}function stop(){epoch++;clearTimeout(timer);if(source){source.onended=null;try{source.stop()}catch{}source=null}ready=false;busy=false;lock()}
+function x(f){return 58+FREQS.indexOf(f)*566/5}function y(v){return 50+(v+10)*529/130}function svgNode(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));n.setAttribute('data-live','1');return n}
+
+function renderCurrentFrequency() {
+  const label = el('current-frequency');
+  const frequency = args.child_mode && state.running ? SEQ[state.index] : undefined;
+  label.hidden = frequency === undefined;
+  label.textContent = label.hidden ? '' : `${frequency} Hz`;
+}
+function draw(){renderCurrentFrequency();el('chart').innerHTML=args.child_mode?'':args.chart;const svg=el('chart').querySelector('svg');if(svg){svg.setAttribute('preserveAspectRatio','none');for(const ear of ['R','L']){const color=ear==='R'?'#d52f3d':'#2164c7',rows=state.rows.filter(r=>r.ear===ear&&!r.retest&&r.threshold!==null).sort((a,b)=>a.freq-b.freq);rows.forEach((r,i)=>{const xx=x(r.freq),yy=y(r.threshold);if(i&&!r.nr&&!rows[i-1].nr)svg.appendChild(svgNode('path',{d:`M ${x(rows[i-1].freq)} ${y(rows[i-1].threshold)} L ${xx} ${yy}`,stroke:color,'stroke-width':2,fill:'none'}));svg.appendChild(ear==='L'?svgNode('path',{d:`M ${xx-7} ${yy-7} L ${xx+7} ${yy+7} M ${xx-7} ${yy+7} L ${xx+7} ${yy-7}`,stroke:color,'stroke-width':3}):svgNode('circle',{cx:xx,cy:yy,r:7,stroke:color,'stroke-width':3,fill:'none'}));if(r.nr){
+  const overlap=state.rows.some(other=>other.ear!==ear && other.nr && !other.retest &&
+    other.freq===r.freq && other.threshold===r.threshold);
+  const ax=xx+(overlap?(ear==='R'?-5:5):0);
+  svg.appendChild(svgNode('path',{d:`M ${ax} ${yy+6} v 21 m -5 -6 l 5 6 l 5 -6`,stroke:color,'stroke-width':3,fill:'none'}));
+}})}if(state.running){const marker=svgNode('circle',{id:'marker',cx:x(SEQ[state.index]),cy:y(engine.level),r:13,fill:state.ear==='R'?'#d52f3d':'#2164c7',opacity:0});svg.appendChild(marker)}}el('right').classList.toggle('selected',state.ear==='R');el('left').classList.toggle('selected',state.ear==='L');lock();resize()}
+function snapshot(){state.engine=engine?JSON.parse(JSON.stringify(engine)):null}
+async function unlock(){ac??=new(window.AudioContext||window.webkitAudioContext)();await ac.resume();if(ac.state!=='running')throw Error('Trình duyệt chưa bật âm thanh')}
+async function play(){if(!state.running||busy||ready)return;stop();const id=epoch;busy=true;el('error').textContent='';el('prompt').textContent='';try{await unlock();const f=SEQ[state.index];if(!buffers[f]){const response=await fetch(args.audio[f]);if(!response.ok)throw Error('Không đọc được âm thử');buffers[f]=await ac.decodeAudioData(await response.arrayBuffer())}if(id!==epoch)return;const mono=buffers[f].getChannelData(1),b=ac.createBuffer(2,mono.length,buffers[f].sampleRate);b.getChannelData(state.ear==='R'?1:0).set(mono);const gain=ac.createGain();gain.gain.value=10**((engine.level-40-30)/20);source=ac.createBufferSource();source.buffer=b;source.connect(gain);gain.connect(ac.destination);document.querySelector('#marker')?.classList.add('signal');source.onended=()=>{if(id!==epoch)return;source=null;document.querySelector('#marker')?.classList.remove('signal');document.querySelector('#marker')?.classList.add('awaiting');el('prompt').textContent=args.child_mode?'Con kéo một viên kẹo vào giỏ nhé':'Âm thanh đã phát, vui lòng chọn Nghe/Không nghe.';
+  // Open the response window after the browser paints the prompt.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (id !== epoch || !state.running) return;
+    busy = false;
+    ready = true;
+    lock();
+  }));
+};source.start()}catch(e){if(id!==epoch)return;busy=false;el('error').textContent='Chưa phát được âm. Bấm Bắt đầu đo để thử lại.';lock();resize()}}
+function completionPrompt() {
+  if (!state.done || state.rows.length >= 2 * SEQ.length) return '';
+  const side = state.ear === 'R' ? 'phải' : 'trái';
+  const other = state.ear === 'R' ? 'trái' : 'phải';
+  return `Đã đo xong tai ${side}. Đề nghị chọn tai ${other} để đo.`;
+}
+function finishFrequency(result) {
+  const freq = SEQ[state.index];
+  state.rows = state.rows.filter(row => row.ear !== state.ear || row.freq !== freq);
+  state.rows.push({ear:state.ear, freq, retest:false, ...result});
+  if (!state.retryQueue && ++state.index < SEQ.length) {
+    engine = new Engine();
+    return;
+  }
+  if (!state.retryQueue) {
+    state.retryQueue = SEQ.map((_, index) => index).filter(index =>
+      !state.rows.some(row => row.ear === state.ear && row.freq === SEQ[index] &&
+        (row.nr || row.threshold != null)));
+  }
+  if (state.retryQueue.length) {
+    state.index = state.retryQueue.shift();
+    engine = new Engine();
+  } else {
+    delete state.retryQueue;
+    state.index = SEQ.length;
+    state.running = false;
+    state.done = true;
+  }
+}
+function answer(heard) {
+  if (!ready || !state.running) return;
+  stop();
+  state.history.push({ear:state.ear, index:state.index, frequency:SEQ[state.index],
+                      level:engine.level, phase:engine.phase, heard});
+  const result = engine.answer(heard);
+  if (result) finishFrequency(result);
+  snapshot();
+  el('prompt').textContent = completionPrompt();
+  draw();
+  publish();
+  if (state.running) timer = setTimeout(play, 200);
+}
+async function restart(){stop();state={running:false,ear:'R',index:0,rows:[],history:[],done:false,engine:null};engine=null;el('prompt').textContent='';el('error').textContent='';snapshot();draw();publish();await el('start').onclick()}el('restart').onclick=restart;el('back').onclick=()=>{stop();state.running=false;snapshot();draw();publish('back')};
+const rack = el('candy-rack');
+const sweets = [...rack.querySelectorAll('button')];
+const baskets = [el('basket-heard'), el('basket-not-heard')];
+let selectedCandy = null;
+let candyDrag = null;
+const candyLooks = [
+  ['round', 'berry', 'dâu'], ['wrapped', 'lemon', 'chanh'],
+  ['diamond', 'mint', 'bạc hà'], ['round', 'blue', 'việt quất'],
+  ['oval', 'grape', 'nho'], ['wrapped', 'orange', 'cam'],
+  ['oval', 'lime', 'chanh xanh'], ['round', 'cherry', 'anh đào'],
+  ['wrapped', 'rose', 'hồng'], ['diamond', 'aqua', 'xanh ngọc'],
+];
+
+const candyLookIndices = sweets.map((_, index) => index);
+const flowerFrames = Array.from({length: 4}, (_, color) =>
+  Array.from({length: 4}, (_, phase) => {
+    const image = new Image();
+    image.src = `flower-${color}-${phase}.webp`;
+    image.alt = '';
+    return image;
+  })
+);
+
+function isSprouting(candy) {
+  return candy.parentElement.classList.contains('sprouting');
+}
+
+function replenishCandy(candy) {
+  if (isSprouting(candy)) return;
+  const slot = candy.parentElement;
+  const index = sweets.indexOf(candy);
+  const nextLook = (candyLookIndices[index] + 3) % candyLooks.length;
+  candyLookIndices[index] = nextLook;
+  const bloom = document.createElement('span');
+  bloom.className = 'bloom';
+  bloom.setAttribute('aria-hidden', 'true');
+  const frames = flowerFrames[(index + nextLook) % flowerFrames.length];
+  slot.classList.add('sprouting');
+  candy.setAttribute('aria-disabled', 'true');
+  bloom.append(frames[0].cloneNode());
+  slot.append(bloom);
+
+  [600, 1250, 1950].forEach((delay, phase) => {
+    setTimeout(() => bloom.replaceChildren(frames[phase + 1].cloneNode()), delay);
+  });
+  setTimeout(() => {
+    const [shape, color, label] = candyLooks[nextLook];
+    candy.className = `candy-piece ${shape} candy-${color}`;
+    candy.setAttribute('aria-label', `Kẹo ${label}`);
+    candy.removeAttribute('aria-disabled');
+    bloom.remove();
+    slot.classList.remove('sprouting');
+    candy.disabled = !ready;
+  }, 3000);
+}
+
+function selectCandy(candy) {
+  selectedCandy = candy;
+  for (const sweet of sweets) sweet.setAttribute('aria-pressed', String(sweet === candy));
+}
+function basketAt(x, y) {
+  return baskets.find(basket => {
+    const r = basket.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  });
+}
+function endCandyDrag() {
+  candyDrag?.ghost?.remove();
+  candyDrag?.slot.classList.remove('candy-in-flight');
+  candyDrag = null;
+  for (const basket of baskets) basket.classList.remove('over');
+}
+function lockCandy() {
+  for (const candy of sweets) candy.disabled = !ready || isSprouting(candy) || candy.parentElement.classList.contains('candy-in-flight');
+  for (const basket of baskets) basket.disabled = !ready;
+  if (!ready) {
+    endCandyDrag();
+    selectCandy(null);
+  }
+}
+function animateBasket(basket) {
+  if (!basket.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  basket.animate([
+    { filter: 'brightness(1)' },
+    { filter: 'brightness(1.18)' },
+    { filter: 'brightness(1)' },
+  ], { duration: 240, easing: 'ease-out' });
+}
+function placeCandy(basket, candy, origin = candy.getBoundingClientRect()) {
+  const slot = candy.parentElement;
+  if (!ready || !state.running || isSprouting(candy) ||
+      slot.classList.contains('candy-in-flight')) return;
+
+  const target = basket.getBoundingClientRect();
+  const falling = document.createElement('div');
+  falling.className = candy.className + ' candy-ghost';
+  falling.setAttribute('aria-hidden', 'true');
+  Object.assign(falling.style, {
+    left: origin.left + origin.width / 2 + 'px',
+    top: origin.top + origin.height / 2 + 'px',
+    width: origin.width + 'px',
+    height: origin.height + 'px',
+  });
+  slot.classList.add('candy-in-flight');
+  document.body.append(falling);
+  const land = () => {
+    falling.remove();
+    slot.classList.remove('candy-in-flight');
+    replenishCandy(candy);
+    lockCandy();
+    animateBasket(basket);
+  };
+  if (falling.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const dx = target.left + target.width / 2 - origin.left - origin.width / 2;
+    const dy = target.top + target.height * .44 - origin.top - origin.height / 2;
+    falling.animate([
+      {transform: 'translate(0, 0) scale(1)', opacity: 1},
+      {transform: `translate(${dx}px, ${dy - 14}px) scale(.75)`, opacity: 1, offset: .72},
+      {transform: `translate(${dx}px, ${dy + 14}px) scale(.42)`, opacity: 0}
+    ], {duration: 320, easing: 'ease-in'}).finished.then(land, land);
+  } else {
+    land();
+  }
+  answer(basket === baskets[0]);
+}
+for (const candy of sweets) {
+  candy.addEventListener('click', event => {
+    if (ready && !isSprouting(candy) && event.detail === 0) selectCandy(candy);
+  });
+  candy.addEventListener('pointerdown', event => {
+    if (!ready || isSprouting(candy) || !event.isPrimary || event.button !== 0 || candyDrag) return;
+    selectCandy(candy);
+    candyDrag = {id: event.pointerId, x: event.clientX, y: event.clientY, ghost: null, slot: candy.parentElement};
+    candy.setPointerCapture(event.pointerId);
+  });
+  candy.addEventListener('pointermove', event => {
+    if (candyDrag?.id !== event.pointerId) return;
+    if (!candyDrag.ghost && Math.hypot(event.clientX - candyDrag.x, event.clientY - candyDrag.y) > 5) {
+      const ghost = document.createElement('div');
+      ghost.className = candy.className + ' candy-ghost is-held';
+      ghost.style.width = candy.offsetWidth + 'px';
+      ghost.style.height = candy.offsetHeight + 'px';
+      ghost.setAttribute('aria-hidden', 'true');
+      document.body.append(ghost);
+      candyDrag.ghost = ghost;
+      candy.parentElement.classList.add('candy-in-flight');
+    }
+    if (!candyDrag.ghost) return;
+    candyDrag.ghost.style.left = event.clientX + 'px';
+    candyDrag.ghost.style.top = event.clientY + 'px';
+    const target = basketAt(event.clientX, event.clientY);
+    for (const basket of baskets) basket.classList.toggle('over', basket === target);
+  });
+  candy.addEventListener('pointerup', event => {
+    if (candyDrag?.id !== event.pointerId) return;
+    const origin = candyDrag.ghost?.getBoundingClientRect();
+    const moved = Boolean(origin);
+    const target = moved && basketAt(event.clientX, event.clientY);
+    endCandyDrag();
+    if (moved) selectCandy(null);
+    if (target) placeCandy(target, candy, origin);
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    candy.addEventListener(type, event => {
+      if (candyDrag?.id !== event.pointerId) return;
+      endCandyDrag();
+      selectCandy(null);
+    });
+  }
+}
+for (const basket of baskets) {
+  basket.addEventListener('click', () => {
+    if (selectedCandy) placeCandy(basket, selectedCandy);
+  });
+}
+
+
+const preparation = el('pt-preparation');
+const measurement = document.querySelector('.layout');
+const candyRain = el('falling-candy');
+function sizeCandyRain() {
+  candyRain.style.setProperty('--fall-distance', (candyRain.clientHeight + 140) + 'px');
+}
+new ResizeObserver(sizeCandyRain).observe(candyRain);
+const rainViewport = (window.frameElement?.ownerDocument.defaultView ?? window)
+  .matchMedia('(max-width: 600px), (max-width: 950px) and (max-height: 600px) and (pointer: coarse)');
+const updateRainViewport = () => preparation.classList.toggle('mobile-rain', rainViewport.matches);
+rainViewport.addEventListener('change', updateRainViewport);
+updateRainViewport();
+
+function preparationScreen(screen) {
+  preparation.classList.toggle('is-loading', screen === 'loading');
+  preparation.hidden = screen === 'measure';
+  measurement.hidden = screen !== 'measure';
+  candyRain.hidden = screen !== 'loading';
+  const frame = window.frameElement;
+  frame?.setAttribute('data-tone-view', screen);
+  if (screen === 'loading') sizeCandyRain();
+  resize();
+}
+function showCandyRain() {
+  preparationScreen('loading');
+  setTimeout(() => {
+    preparationScreen('measure');
+    el('start').focus({preventScroll: true});
+  }, 4000);
+}
+
+// A press begun before the prompt cannot become a response on release.
+const responseControls = [el('yes'), el('no'), ...baskets];
+const pressEpoch = new WeakMap();
+for (const control of responseControls) {
+  control.addEventListener('pointerdown', () => {
+    pressEpoch.set(control, ready ? epoch : -1);
+  });
+  control.addEventListener('click', event => {
+    if (event.detail > 0 && pressEpoch.get(control) !== epoch) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    }
+    pressEpoch.delete(control);
+  }, true);
+}
+el('show-result').onclick=()=>{if(!el('show-result').disabled)publish('result')};
+el('yes').onclick=()=>answer(true);el('no').onclick=()=>answer(false);el('start').onclick=async()=>{try{await unlock();if(!state.running){delete state.retryQueue;state.rows=state.rows.filter(r=>r.ear!==state.ear);state.history=state.history.filter(r=>r.ear!==state.ear);state.index=0;state.running=true;state.done=false;engine=new Engine();snapshot();draw();publish()}await play()}catch(e){el('error').textContent=e.message;resize()}};function ear(e){if(state.running)return;stop();state.ear=e;state.index=0;state.done=false;engine=null;snapshot();el('prompt').textContent='';draw();publish()}el('right').onclick=()=>ear('R');el('left').onclick=()=>ear('L');window.addEventListener('message',e=>{if(e.source!==parent||e.data.type!=='streamlit:render')return;const a=e.data.args;if(!a.confirmed||session===a.session)return;args=a;document.body.classList.toggle('child-tone',Boolean(a.child_mode));session=a.session;state=a.snapshot||{running:false,ear:'R',index:0,rows:[],history:[],done:false,engine:null};seq=a.seq||0;engine=state.engine?Object.assign(new Engine(),state.engine):null;if(a.child_mode&&!a.snapshot)showCandyRain();else preparationScreen('measure');el('prompt').textContent=completionPrompt();draw();if(state.running){el('error').textContent='Bấm Bắt đầu đo để tiếp tục phát âm.';lock()}});new ResizeObserver(resize).observe(document.body);send('streamlit:componentReady',{apiVersion:1});resize();
+</script></body></html>

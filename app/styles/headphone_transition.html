@@ -1,0 +1,80 @@
+<style>
+  .headphone-rain {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .headphone-rain img {
+    position: absolute;
+    top: -96px;
+    width: clamp(36px, 10vw, 94px);
+    animation: headphone-candy-fall 3s linear infinite;
+  }
+  @keyframes headphone-candy-fall {
+    from { transform: translateY(0) rotate(-45deg) }
+    80% { opacity: 1 }
+    to { opacity: 0; transform: translateY(calc(100vh + 96px)) rotate(225deg) }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .headphone-rain img { animation: none }
+  }
+</style>
+<div class="headphone-rain" aria-hidden="true">
+  <img src="data:image/webp;base64,RAIN_PLAIN" alt="">
+  <img src="data:image/webp;base64,RAIN_STICK" alt="">
+  <img src="data:image/webp;base64,RAIN_SWIRL" alt="">
+  <img src="data:image/webp;base64,RAIN_WRAPPED" alt="">
+</div>
+<script>
+  const confirmationSelector = '.st-key-pt-headphone-confirmation';
+  const frame = window.frameElement;
+  if (frame) {
+    const host = frame.ownerDocument;
+    const view = host.defaultView;
+    const app = frame.closest('.stApp');
+    const rain = document.querySelector('.headphone-rain');
+    const style = document.querySelector('style');
+    for (const candy of Array.from(rain.children)) rain.append(candy.cloneNode());
+    const reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const [index, candy] of Array.from(rain.children).entries()) {
+      candy.style.left = (5 + index * 12) + '%';
+      candy.style.animationDelay = (-0.3 - (index * 1.13) % 2.65) + 's';
+      if (reducedMotion) candy.style.top = (12 + index * 23 % 65) + '%';
+    }
+
+    const showRain = event => {
+      const confirmation = event.target.closest(confirmationSelector);
+      if (!confirmation) return;
+      if (!event.target.closest('.st-key-headphone-ready-art button, .st-key-pt_headphone_submit button')
+          || rain.parentNode === app) return;
+      rain.style.background = view.getComputedStyle(app).background;
+      app.append(style, rain);
+      const deadline = view.performance.now() + 20000;
+      const waitForScreen = () => {
+        const player = app.querySelector('.st-key-tone-player iframe');
+        const confirmationGone = !confirmation.isConnected || !confirmation.matches(confirmationSelector);
+        // The player reports an 8px frame before its first screen is rendered.
+        const playerReady = player?.getBoundingClientRect().height > 8
+          || app.querySelector('.st-key-pt-measurement [role="alert"]');
+        const nextScreenReady = confirmationGone && playerReady;
+        if (nextScreenReady || view.performance.now() >= deadline) {
+          rain.remove();
+          style.remove();
+          return;
+        }
+        view.requestAnimationFrame(waitForScreen);
+      };
+      view.requestAnimationFrame(waitForScreen);
+    };
+    app.addEventListener('click', showRain, true);
+    window.addEventListener('pagehide', () => {
+      app.removeEventListener('click', showRain, true);
+      if (rain.parentNode === app) {
+        rain.remove();
+        style.remove();
+      }
+    });
+  }
+</script>
