@@ -234,59 +234,79 @@ st.markdown('<style>.st-key-language-options{width:160px!important;max-width:160
 
 st.markdown("""
 <style>
-.st-key-din-voice {
-    --voice-row-width: min(100%, max(360px, 66.6667%), 480px);
-    --voice-button-gap: 14px;
-    --voice-buttons-width: calc((var(--voice-row-width) - var(--voice-button-gap)) * 2 / 3);
-}
-.st-key-din-voice [data-testid="stRadio"] {
+/* Voice choice: stack options inside the actual handset-width container. */
+.stApp .st-key-din-voice {
     width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
 }
-.st-key-din-voice div[data-testid="stHorizontalBlock"] {
-    gap: var(--voice-button-gap) !important;
-    width: calc(var(--voice-buttons-width) + var(--voice-button-gap)) !important;
+.stApp .st-key-din-voice [data-testid="stRadio"] {
+    width: 100% !important;
+    min-width: 0 !important;
+}
+.stApp .st-key-din-voice [role="radiogroup"] {
+    box-sizing: border-box;
+    width: min(100%, 240px) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     margin-inline: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
 }
-.st-key-din-voice [role="radiogroup"] {
-    width: var(--voice-buttons-width) !important;
-    margin-inline: auto !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
-    row-gap: 8px;
-    column-gap: 0;
+.stApp .st-key-din-voice [role="radiogroup"] > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
 }
-.st-key-din-voice [role="radiogroup"] label {
-    grid-column: 2;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+.stApp .st-key-din-voice [role="radiogroup"] label {
+    box-sizing: border-box;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 38px;
+    gap: 8px !important;
+    margin: 0 !important;
+}
+.stApp .st-key-din-voice [role="radiogroup"] label > div {
+    min-width: 0 !important;
     margin: 0;
 }
-.st-key-din-voice [role="radiogroup"] label > div {
-    margin: 0;
-}
-.st-key-din-voice [role="radiogroup"] label > div:first-of-type {
+.stApp .st-key-din-voice [role="radiogroup"] label > div:first-of-type {
     flex-shrink: 0;
 }
-.st-key-din-voice [role="radiogroup"] label p {
-    font-size: clamp(18px, 5.25vw, 24px) !important;
-    line-height: 1.2;
-    white-space: nowrap;
+.stApp .st-key-din-voice [role="radiogroup"] label :is(p, span) {
+    font-size: 20px !important;
+    line-height: 1.4 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    margin: 0 !important;
+}
+.stApp .st-key-din-voice div[data-testid="stHorizontalBlock"] {
+    width: min(100%, 260px) !important;
+    max-width: 100% !important;
+    margin-inline: auto !important;
+    gap: 12px !important;
 }
 .st-key-test-nav div[data-testid="stHorizontalBlock"] {
     width: 66.6667% !important;
 }
-.st-key-din-voice .stButton > button {
-    min-height: 26px !important;
-    padding: 2px 4px !important;
+.stApp .st-key-din-voice .stButton > button {
+    min-height: 40px !important;
+    padding: 4px 6px !important;
+    white-space: normal !important;
 }
 .st-key-test-nav .stButton > button {
     min-height: 38px !important;
     padding: 4px 6px !important;
 }
 @media (max-width: 520px) {
-    .st-key-din-voice { --voice-button-gap: 10px; }
-    .st-key-din-voice .stButton > button { min-height: 22px !important; }
     .st-key-test-nav .stButton > button {
         min-height: 32px !important;
     }
